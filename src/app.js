@@ -4,29 +4,242 @@ import {
   getStyleById,
   hairstyles,
   labelForTag,
-  pageOrder,
-  serviceOptions,
   shopTerms,
-  shopTypes,
   tagGroups,
   text,
-  uiText,
   vocabulary,
 } from "./data.js";
-import { HairPreview3D } from "./model.js";
+
+const pages = [
+  { id: "home", en: "Home", zh: "首页" },
+  { id: "styles", en: "Find Styles", zh: "找发型" },
+  { id: "phrases", en: "English Script", zh: "英文表达" },
+];
+
+const ui = {
+  brand: { en: "Perm Name Finder & Barber English", zh: "烫发名称查找 + 理发英文" },
+  tagline: {
+    en: "Start from the curl effect you want. Find similar references online, then copy natural English for a foreign barber or hairdresser.",
+    zh: "先从你想要的卷度效果开始选，直接找同类型参考图，再复制能跟外国理发师讲清楚的地道英文。",
+  },
+  language: { en: "中文", zh: "English" },
+  start: { en: "Find a perm look", zh: "开始找烫发" },
+  script: { en: "Copy English script", zh: "复制英文话术" },
+  stylesTitle: { en: "Find the name of the perm look", zh: "找到这类烫发叫什么" },
+  stylesSubtitle: {
+    en: "Most Chinese salon names do not translate word-for-word overseas. Use the visual reference plus the effect-based English below.",
+    zh: "很多中文烫发名在国外没有一一对应叫法。用同款参考图 + 下面的效果型英文表达，沟通最稳。",
+  },
+  selected: { en: "Selected style", zh: "当前选择" },
+  xhs: { en: "Find refs", zh: "找参考图" },
+  google: { en: "Image search", zh: "图片搜索" },
+  copy: { en: "Copy English", zh: "复制英文" },
+  copied: { en: "Copied", zh: "已复制" },
+  use: { en: "Use", zh: "选用" },
+  phraseTitle: { en: "Barber-ready English", zh: "可直接给理发师看的英文" },
+  phraseSubtitle: {
+    en: "The selected hairstyle stays here with an accurate English description, useful phrases, and key haircut vocabulary.",
+    zh: "当前发型会自动生成英文描述、实用句子和必要剪发词汇。",
+  },
+  xhsHelp: {
+    en: "Reference search opens Xiaohongshu with Chinese salon keywords for similar looks.",
+    zh: "参考图会跳转小红书，用中文沙龙关键词找同类型效果。",
+  },
+  terms: { en: "Small shop-name guide", zh: "店名小词典" },
+  vocab: { en: "Useful haircut words", zh: "常用剪发词" },
+  emergency: { en: "Quick rescue phrases", zh: "现场救急句" },
+  phraseGroups: { en: "More wording", zh: "更多表达" },
+  permLooks: { en: "Start here if you only know the curl effect", zh: "只知道想要什么卷？从这里开始" },
+  allStyles: { en: "Full hairstyle library", zh: "完整发型库" },
+};
 
 const state = {
   lang: "en",
   filters: new Set(),
-  selectedStyleId: "crew-cut",
-  params: { ...getStyleById("crew-cut").controls },
-  services: new Set(["haircut"]),
-  shopType: "barbershop",
-  referenceDataUrl: "",
-  bookingSummary: "",
+  selectedKind: "perm",
+  selectedStyleId: "mens-textured-perm",
+  selectedPermId: "loose-digital-perm",
 };
 
-let preview3d;
+const permLooks = [
+  {
+    id: "loose-digital-perm",
+    zh: "松弛大卷 / 韩系大波浪",
+    en: "Loose digital perm / soft S-shaped waves",
+    category: { en: "Soft big waves", zh: "大波浪类" },
+    description: {
+      en: "Large, relaxed S-shaped waves from the mid-lengths to the ends, with a natural top and soft movement.",
+      zh: "中段到发尾是松弛大 S 卷，头顶自然，整体柔和有空气感。",
+    },
+    query: "松弛大卷 韩系大波浪 数码烫 烫发",
+    google: "loose digital perm soft S waves hairstyle",
+    scripts: [
+      {
+        en: "I'd like a loose digital perm with soft, large S-shaped waves through the mid-lengths and ends.",
+        zh: "我想要松弛一点的数码烫，中段到发尾是大的 S 型波浪。",
+      },
+      {
+        en: "Please keep the top natural and avoid tight curls or too much volume.",
+        zh: "头顶保持自然，不要小卷，也不要太蓬。",
+      },
+    ],
+  },
+  {
+    id: "root-lift-perm",
+    zh: "摩根烫 / 发根烫",
+    en: "Root lift perm / subtle root volume",
+    category: { en: "Root volume", zh: "发根蓬松类" },
+    description: {
+      en: "A subtle lift at the roots, especially around the crown and part line, without making the lengths curly.",
+      zh: "重点让发根、头顶和分缝附近蓬起来，不是把发尾烫卷。",
+    },
+    query: "摩根烫 发根烫 头顶蓬松 烫发",
+    google: "root lift perm subtle root volume hair",
+    scripts: [
+      {
+        en: "I'm after a subtle root lift perm, mainly around the crown and part line.",
+        zh: "我想做轻微发根烫，主要是头顶和分缝附近蓬松。",
+      },
+      {
+        en: "I don't want the ends curled; I just want the roots to sit less flat.",
+        zh: "发尾不想卷，只想让发根不要太贴头皮。",
+      },
+    ],
+  },
+  {
+    id: "mens-textured-perm",
+    zh: "男士纹理烫",
+    en: "Men's textured perm",
+    category: { en: "Men's texture", zh: "男士纹理类" },
+    description: {
+      en: "Loose texture on top for movement and volume, with tidy sides and no tight ringlets.",
+      zh: "头顶有松散纹理和蓬松度，两侧清爽，不是小羊毛卷。",
+    },
+    query: "男士纹理烫 摩根碎盖 纹理烫 男生",
+    google: "men's textured perm loose top hairstyle",
+    scripts: [
+      {
+        en: "I'd like a men's textured perm, loose and natural on top, not tight curls.",
+        zh: "我想做男士纹理烫，头顶自然松散，不要小卷。",
+      },
+      {
+        en: "Please keep the sides tidy and blend the texture softly into the top.",
+        zh: "两侧请修干净，头顶纹理自然衔接。",
+      },
+    ],
+  },
+  {
+    id: "french-soft-curls",
+    zh: "法式卷 / 法式烫",
+    en: "Soft French curls / loose romantic curls",
+    category: { en: "Airy curls", zh: "法式空气感" },
+    description: {
+      en: "Soft, airy curls with face-framing movement, more romantic and relaxed than a set curl.",
+      zh: "柔和蓬松的空气感卷，脸周自然修饰，比固定卷更慵懒。",
+    },
+    query: "法式卷 法式烫 慵懒卷 烫发",
+    google: "soft French curls loose romantic perm",
+    scripts: [
+      {
+        en: "I'd like soft French-style curls with airy volume and natural face-framing movement.",
+        zh: "我想要法式感觉的柔和卷，轻盈蓬松，脸周自然修饰。",
+      },
+      {
+        en: "Please make it relaxed rather than too polished or set.",
+        zh: "希望慵懒自然一点，不要太固定或太精致。",
+      },
+    ],
+  },
+  {
+    id: "egg-roll-waves",
+    zh: "蛋卷头 / 水波纹",
+    en: "S-wave perm / egg roll waves",
+    category: { en: "Even S-waves", zh: "均匀波纹类" },
+    description: {
+      en: "Even, repeated S-shaped waves with a playful full texture, usually from near the ears down.",
+      zh: "规律重复的 S 型波纹，纹理明显，通常从耳朵附近往下开始。",
+    },
+    query: "蛋卷头 水波纹 S卷 烫发",
+    google: "S wave perm egg roll waves hairstyle",
+    scripts: [
+      {
+        en: "I'd like an S-wave perm with even, soft waves, similar to egg roll waves.",
+        zh: "我想要 S 型波纹烫，波纹均匀柔和，类似蛋卷头。",
+      },
+      {
+        en: "Please keep the waves full but not frizzy or overly puffy.",
+        zh: "希望波纹饱满，但不要毛躁或太炸。",
+      },
+    ],
+  },
+  {
+    id: "tight-wool-curls",
+    zh: "小羊毛卷 / 泰迪卷",
+    en: "Tight small curls / spiral perm",
+    category: { en: "Small curls", zh: "小卷类" },
+    description: {
+      en: "Small, defined curls with visible texture and volume control, closer to a spiral perm than loose waves.",
+      zh: "细密、清晰的小卷，纹理很明显，需要控制蓬松度。",
+    },
+    query: "小羊毛卷 泰迪卷 小卷 烫发",
+    google: "tight small curls spiral perm hairstyle",
+    scripts: [
+      {
+        en: "I'd like tight, small curls with clear definition, but please keep the volume controlled.",
+        zh: "我想要清晰的小卷，但蓬松度要控制住。",
+      },
+      {
+        en: "Please avoid making the fringe too short because the curls will bounce up.",
+        zh: "刘海不要剪太短，因为卷起来会变短。",
+      },
+    ],
+  },
+  {
+    id: "c-curl-ends",
+    zh: "C 字卷 / 内扣发尾",
+    en: "Soft C-curl ends",
+    category: { en: "Ends only", zh: "发尾弧度类" },
+    description: {
+      en: "A gentle inward C-shape at the ends, clean and low-maintenance rather than a full-head curl.",
+      zh: "主要是发尾向内的 C 字弧度，干净好打理，不是全头卷。",
+    },
+    query: "C字卷 内扣发尾 锁骨发 烫发",
+    google: "soft C curl ends haircut perm",
+    scripts: [
+      {
+        en: "I'd like soft C-curl ends, just a gentle inward bend at the bottom.",
+        zh: "我想要发尾 C 字卷，只在底部有轻微内扣弧度。",
+      },
+      {
+        en: "Please keep the top smooth and natural, with the curve mainly at the ends.",
+        zh: "头顶保持顺滑自然，弧度主要在发尾。",
+      },
+    ],
+  },
+  {
+    id: "outward-flip-perm",
+    zh: "外翻卷 / 翻翘发尾",
+    en: "Soft outward flip at the ends",
+    category: { en: "Flipped ends", zh: "外翻发尾类" },
+    description: {
+      en: "Light outward bends at the ends for a fresh, layered shape, without turning it into a full curl.",
+      zh: "发尾轻微向外翻，显得轻盈有层次，不是全头卷。",
+    },
+    query: "外翻卷 翻翘发尾 锁骨发 烫发",
+    google: "soft outward flip ends hairstyle perm",
+    scripts: [
+      {
+        en: "I'd like a soft outward flip at the ends, with light movement rather than full curls.",
+        zh: "我想要发尾自然外翻，有轻盈动感，不要全头卷。",
+      },
+      {
+        en: "Please keep it easy to blow-dry and not too high-maintenance.",
+        zh: "希望日常容易吹出来，不要太难打理。",
+      },
+    ],
+  },
+];
+
 let toastTimer;
 
 const els = {
@@ -35,15 +248,10 @@ const els = {
   languageToggle: document.getElementById("languageToggle"),
   home: document.getElementById("homeContent"),
   stylesHeader: document.getElementById("stylesHeader"),
+  selectedPanel: document.getElementById("selectedPanel"),
   filterPanel: document.getElementById("filterPanel"),
   styleGrid: document.getElementById("styleGrid"),
-  previewHeader: document.getElementById("previewHeader"),
-  modelViewer: document.getElementById("modelViewer"),
-  modelOverlay: document.getElementById("modelOverlay"),
-  controlPanel: document.getElementById("controlPanel"),
   assistant: document.getElementById("assistantContent"),
-  terms: document.getElementById("termsContent"),
-  booking: document.getElementById("bookingContent"),
   toast: document.getElementById("toast"),
 };
 
@@ -64,31 +272,47 @@ function selectedStyle() {
   return getStyleById(state.selectedStyleId);
 }
 
+function selectedPerm() {
+  return permLooks.find((look) => look.id === state.selectedPermId) || permLooks[0];
+}
+
+function selectedItem() {
+  return state.selectedKind === "perm" ? selectedPerm() : normaliseStyle(selectedStyle());
+}
+
+function normaliseStyle(style) {
+  return {
+    id: style.id,
+    zh: style.name.zh,
+    en: style.name.en,
+    category: style.category,
+    description: style.description,
+    query: `${style.name.zh} ${style.name.en} 发型`,
+    google: `${style.name.en} hairstyle reference`,
+    scripts: style.scripts,
+    tags: style.tags,
+    sourceStyle: style,
+  };
+}
+
 function showToast(message) {
   window.clearTimeout(toastTimer);
   els.toast.textContent = message;
   els.toast.classList.add("show");
-  toastTimer = window.setTimeout(() => els.toast.classList.remove("show"), 1800);
+  toastTimer = window.setTimeout(() => els.toast.classList.remove("show"), 1600);
 }
 
 function renderAll() {
   renderChrome();
   renderHome();
-  renderStylesHeader();
-  renderFilterPanel();
-  renderStyleGrid();
-  renderPreviewHeader();
-  renderModelOverlay();
-  renderControlPanel();
-  renderAssistant();
-  renderTerms();
-  renderBooking();
+  renderStyles();
+  renderPhrases();
 }
 
 function renderChrome() {
-  els.brandTitle.textContent = T({ en: "AU Bilingual Haircut", zh: "澳洲双语理发" });
-  els.languageToggle.textContent = T(uiText.language);
-  els.nav.innerHTML = pageOrder
+  els.brandTitle.textContent = T({ en: "Perm Name Finder", zh: "澳洲烫发查找器" });
+  els.languageToggle.textContent = T(ui.language);
+  els.nav.innerHTML = pages
     .map((page) => `<a class="nav-link" href="#${page.id}">${escapeHtml(T(page))}</a>`)
     .join("");
 }
@@ -104,24 +328,22 @@ function sectionHeading(title, subtitle, level = 2) {
 }
 
 function renderHome() {
-  const statItems = [
-    { value: hairstyles.length, label: { en: "bilingual styles", zh: "款双语发型" } },
-    { value: vocabulary.length, label: { en: "head-part terms", zh: "个头部词汇" } },
-    { value: serviceOptions.length, label: { en: "local services", zh: "项澳洲服务" } },
-    { value: "3D", label: { en: "adjustable preview", zh: "可调节预览" } },
+  const flow = [
+    { en: "Pick the curl effect", zh: "先选卷度效果" },
+    { en: "Open similar refs", zh: "找同类型参考图" },
+    { en: "Say it in English", zh: "复制地道英文" },
   ];
-
   els.home.innerHTML = `
-    <div class="home-grid">
+    <div class="home-grid compact-home">
       <div>
-        ${sectionHeading(uiText.appName, uiText.subtitle, 1)}
+        ${sectionHeading(ui.brand, ui.tagline, 1)}
         <div class="home-actions">
-          <a class="button button-primary" href="#styles">${escapeHtml(T(uiText.browseCta))}</a>
-          <a class="button button-coral" href="#preview">${escapeHtml(T(uiText.previewCta))}</a>
+          <a class="button button-primary" href="#styles">${escapeHtml(T(ui.start))}</a>
+          <button class="button" type="button" data-copy-current>${escapeHtml(T(ui.script))}</button>
         </div>
       </div>
-      <div class="flow-grid" aria-label="${escapeHtml(T(uiText.flowTitle))}">
-        ${uiText.flow
+      <div class="flow-grid step-flow">
+        ${flow
           .map(
             (item, index) => `
               <div class="flow-item">
@@ -133,23 +355,72 @@ function renderHome() {
           .join("")}
       </div>
     </div>
-    <div class="stat-row" style="margin-top: 18px;">
-      ${statItems
+  `;
+}
+
+function renderStyles() {
+  els.stylesHeader.innerHTML = sectionHeading(ui.stylesTitle, ui.stylesSubtitle);
+  renderSelectedPanel();
+  renderPermFinder();
+  renderFilterPanel();
+  renderStyleGrid();
+}
+
+function renderSelectedPanel() {
+  const item = selectedItem();
+  els.selectedPanel.innerHTML = `
+    <article class="selected-card">
+      <div>
+        <div class="style-meta">
+          <span class="pill teal">${escapeHtml(T(ui.selected))}</span>
+          <span class="pill">${escapeHtml(T(item.category))}</span>
+        </div>
+        <h3>${escapeHtml(item.zh)} / ${escapeHtml(item.en)}</h3>
+        <p>${escapeHtml(item.description.en)}</p>
+        <p>${escapeHtml(T(ui.xhsHelp))}</p>
+      </div>
+      <div class="button-row selected-actions">
+        <a class="button button-primary" href="${xhsUrl(item)}" target="_blank" rel="noopener">${escapeHtml(T(ui.xhs))}</a>
+        <a class="button" href="${imageSearchUrl(item)}" target="_blank" rel="noopener">${escapeHtml(T(ui.google))}</a>
+        <button class="button button-coral" type="button" data-copy-current>${escapeHtml(T(ui.copy))}</button>
+      </div>
+    </article>
+  `;
+}
+
+function renderPermFinder() {
+  const existing = document.getElementById("permFinder");
+  if (existing) existing.remove();
+  const panel = document.createElement("div");
+  panel.id = "permFinder";
+  panel.className = "phrase-section perm-finder";
+  panel.innerHTML = `
+    <h3>${escapeHtml(T(ui.permLooks))}</h3>
+    <div class="perm-grid">
+      ${permLooks
         .map(
-          (item) => `
-            <div class="stat-item">
-              <strong>${escapeHtml(item.value)}</strong>
-              <span>${escapeHtml(T(item.label))}</span>
-            </div>
+          (look) => `
+            <article class="perm-card${state.selectedKind === "perm" && state.selectedPermId === look.id ? " selected" : ""}">
+              <div class="style-meta">
+                <span class="pill teal">${escapeHtml(T(look.category))}</span>
+              </div>
+              <button class="style-title-button" type="button" data-select-perm="${look.id}">
+                <span>${escapeHtml(look.zh)}</span>
+                <small>${escapeHtml(look.en)}</small>
+              </button>
+              <p>${escapeHtml(T(look.description))}</p>
+              <div class="style-card-actions minimal-actions">
+                <a class="button button-primary button-small" href="${xhsUrl(look)}" target="_blank" rel="noopener">${escapeHtml(T(ui.xhs))}</a>
+                <button class="button button-small" type="button" data-copy-perm="${look.id}">${escapeHtml(T(ui.copy))}</button>
+              </div>
+            </article>
           `,
         )
         .join("")}
     </div>
+    <h3 style="margin-top: 20px;">${escapeHtml(T(ui.allStyles))}</h3>
   `;
-}
-
-function renderStylesHeader() {
-  els.stylesHeader.innerHTML = sectionHeading(uiText.stylesTitle, uiText.stylesSubtitle);
+  els.filterPanel.before(panel);
 }
 
 function renderFilterPanel() {
@@ -178,35 +449,32 @@ function filteredStyles() {
 }
 
 function renderStyleGrid() {
-  const visible = filteredStyles();
-  els.styleGrid.innerHTML = visible
+  els.styleGrid.innerHTML = filteredStyles()
     .map((style) => {
       const isSelected = style.id === state.selectedStyleId;
-      const phrases = style.scripts.slice(0, 2).map((script) => T(script));
       return `
         <article class="style-card${isSelected ? " selected" : ""}">
           <div class="style-meta">
-            <span class="pill teal">${escapeHtml(T(style.group))}</span>
-            <span class="pill gold">${escapeHtml(T(style.category))}</span>
+            <span class="pill teal">${escapeHtml(T(style.category))}</span>
+            <span class="pill">${escapeHtml(T(style.group))}</span>
           </div>
-          <div>
-            <h3>${escapeHtml(T(style.name))}</h3>
-            <p>${escapeHtml(style.name.en)}</p>
-          </div>
+          <button class="style-title-button" type="button" data-select-style="${style.id}">
+            <span>${escapeHtml(T(style.name))}</span>
+            <small>${escapeHtml(style.name.en)}</small>
+          </button>
           <p>${escapeHtml(T(style.description))}</p>
           <div class="style-meta">
             ${style.tags
-              .slice(0, 5)
+              .slice(0, 4)
               .map((tag) => `<span class="pill">${escapeHtml(labelForTag(tag, state.lang))}</span>`)
               .join("")}
           </div>
-          <p>${escapeHtml(phrases[0] || "")}</p>
-          <div class="style-card-actions">
-            <button class="button button-primary button-small" type="button" data-select-style="${style.id}" data-jump="preview">
-              ${escapeHtml(T(uiText.previewIn3d))}
-            </button>
+          <div class="style-card-actions minimal-actions">
+            <a class="button button-primary button-small" href="${xhsUrl(normaliseStyle(style))}" target="_blank" rel="noopener" data-search-style="${style.id}">
+              ${escapeHtml(T(ui.xhs))}
+            </a>
             <button class="button button-small" type="button" data-copy-style="${style.id}">
-              ${escapeHtml(T(uiText.copyScripts))}
+              ${escapeHtml(T(ui.copy))}
             </button>
           </div>
         </article>
@@ -215,173 +483,28 @@ function renderStyleGrid() {
     .join("");
 }
 
-function renderPreviewHeader() {
-  const style = selectedStyle();
-  els.previewHeader.innerHTML = `
-    <div class="section-heading">
-      <h2>${escapeHtml(T({ en: "3D interactive hairstyle preview", zh: "3D 交互式发型预览" }))}</h2>
-      <p>${escapeHtml(T(style.name))} / ${escapeHtml(style.name.en)} · ${escapeHtml(T(style.description))}</p>
-    </div>
-  `;
-}
-
-function renderModelOverlay() {
-  const style = selectedStyle();
-  els.modelOverlay.innerHTML = `
-    <div class="style-meta">
-      <span class="pill teal">${escapeHtml(T(uiText.selected))}</span>
-      <span class="pill">${escapeHtml(T(style.group))}</span>
-    </div>
-    <h3>${escapeHtml(T(style.name))} / ${escapeHtml(style.name.en)}</h3>
-    <ul>
-      ${style.scripts.map((script) => `<li>${escapeHtml(T(script))}</li>`).join("")}
-    </ul>
-    <div class="button-row">
-      <button class="button button-small button-primary" type="button" data-copy-current>${escapeHtml(T(uiText.copyScripts))}</button>
-      <button class="button button-small" type="button" data-scroll-target="booking">${escapeHtml(T({ en: "Book this style", zh: "预约这个发型" }))}</button>
-    </div>
-  `;
-}
-
-function controlDefinitions(style) {
-  const base = [
-    {
-      id: "overallLength",
-      label: { en: "Overall length", zh: "整体长度" },
-      minLabel: { en: "Very short", zh: "极短" },
-      maxLabel: { en: "Longer", zh: "偏长" },
-      valueText: (value) => `${value}%`,
-    },
-    {
-      id: "sideLength",
-      label: { en: "Sides / taper height", zh: "两侧长度 / 渐变高度" },
-      minLabel: { en: "Low taper", zh: "低渐变" },
-      maxLabel: { en: "High taper", zh: "高渐变" },
-      valueText: (value) => taperLabel(value),
-    },
-    {
-      id: "topVolume",
-      label: { en: "Top length & volume", zh: "头顶长度 & 蓬松度" },
-      minLabel: { en: "Sleek", zh: "服帖" },
-      maxLabel: { en: "Voluminous", zh: "蓬松" },
-      valueText: (value) => `${value}%`,
-    },
-    {
-      id: "layers",
-      label: { en: "Ends / layers", zh: "发尾层次 / 打薄" },
-      minLabel: { en: "Solid", zh: "厚重" },
-      maxLabel: { en: "Textured", zh: "层次多" },
-      valueText: (value) => `${value}%`,
-    },
-  ];
-
-  if (style.flags.curl) {
-    base.push({
-      id: "curl",
-      label: { en: "Curl size", zh: "卷度" },
-      minLabel: { en: "Big waves", zh: "大波浪" },
-      maxLabel: { en: "Tight curls", zh: "细密小卷" },
-      valueText: (value) => curlLabel(value),
-    });
-  }
-
-  if (style.flags.fringe) {
-    base.push({
-      id: "fringe",
-      label: { en: "Fringe length & weight", zh: "刘海长短 / 厚薄" },
-      minLabel: { en: "Light", zh: "轻薄" },
-      maxLabel: { en: "Full", zh: "厚实" },
-      valueText: (value) => `${value}%`,
-    });
-  }
-
-  return base;
-}
-
-function taperLabel(value) {
-  if (value < 34) return T({ en: "Low taper", zh: "低渐变" });
-  if (value < 67) return T({ en: "Mid taper", zh: "中渐变" });
-  return T({ en: "High taper", zh: "高渐变" });
-}
-
-function curlLabel(value) {
-  if (value < 34) return T({ en: "Loose waves", zh: "大波浪" });
-  if (value < 67) return T({ en: "Soft curls", zh: "自然卷" });
-  return T({ en: "Tight curls", zh: "细密小卷" });
-}
-
-function renderControlPanel() {
-  const style = selectedStyle();
-  const controls = controlDefinitions(style);
-  els.controlPanel.innerHTML = `
-    <div class="control-block selected-style-box">
-      <div class="style-meta">
-        <span class="pill teal">${escapeHtml(T(style.category))}</span>
-        <span class="pill">${escapeHtml(T(style.group))}</span>
-      </div>
-      <h3>${escapeHtml(T(style.name))}</h3>
-      <p>${escapeHtml(T(style.description))}</p>
-      <div class="button-row">
-        <button class="button button-primary button-small" type="button" data-save-look>${escapeHtml(T(uiText.saveLook))}</button>
-        <button class="button button-small" type="button" data-save-card>${escapeHtml(T(uiText.saveCard))}</button>
-        <button class="button button-small" type="button" data-reset-style>${escapeHtml(T(uiText.reset))}</button>
-      </div>
-    </div>
-
-    <div class="control-block">
-      <div class="slider-list">
-        ${controls
-          .map((control) => {
-            const value = Number(state.params[control.id] ?? style.controls[control.id] ?? 0);
-            return `
-              <label class="slider-row">
-                <span class="slider-label-row">
-                  <span>${escapeHtml(T(control.label))}</span>
-                  <span class="slider-value" id="value-${control.id}">${escapeHtml(control.valueText(value))}</span>
-                </span>
-                <input type="range" min="0" max="100" value="${value}" data-control="${control.id}" />
-                <span class="slider-help">
-                  <span>${escapeHtml(T(control.minLabel))}</span>
-                  <span>${escapeHtml(T(control.maxLabel))}</span>
-                </span>
-              </label>
-            `;
-          })
-          .join("")}
-      </div>
-    </div>
-
-    <div class="control-block reference-box">
-      <strong>${escapeHtml(T(uiText.uploadReference))}</strong>
-      <input class="file-input" id="referenceInput" type="file" accept="image/*" />
-      <label class="button button-small" for="referenceInput">${escapeHtml(T(uiText.choosePhoto))}</label>
-      <div id="referencePreview" class="reference-preview">${referenceMarkup()}</div>
-    </div>
-  `;
-}
-
-function referenceMarkup() {
-  if (state.referenceDataUrl) {
-    return `<img src="${state.referenceDataUrl}" alt="${escapeHtml(T(uiText.uploadReference))}" />`;
-  }
-  return `<span>${escapeHtml(T(uiText.noPhoto))}</span>`;
-}
-
-function renderAssistant() {
-  const style = selectedStyle();
+function renderPhrases() {
+  const item = selectedItem();
   els.assistant.innerHTML = `
-    ${sectionHeading(uiText.assistantTitle, uiText.assistantSubtitle)}
-    <div class="assistant-grid">
-      <div class="phrase-section">
-        <h3>${escapeHtml(T(uiText.currentStyleScripts))}</h3>
-        <div class="phrase-grid">
-          ${style.scripts.map((phrase) => phraseCard(phrase)).join("")}
+    ${sectionHeading(ui.phraseTitle, ui.phraseSubtitle)}
+    <div class="assistant-grid simplified-grid">
+      <article class="phrase-card feature-card">
+        <div class="style-meta">
+          <span class="pill teal">${escapeHtml(item.zh)}</span>
+          <span class="pill">${escapeHtml(item.en)}</span>
         </div>
-      </div>
+        <h3>${escapeHtml(item.en)}</h3>
+        <p>${escapeHtml(englishSummary(item))}</p>
+        <div class="button-row">
+          <button class="button button-coral" type="button" data-copy-current>${escapeHtml(T(ui.copy))}</button>
+          <a class="button button-primary" href="${xhsUrl(item)}" target="_blank" rel="noopener">${escapeHtml(T(ui.xhs))}</a>
+        </div>
+      </article>
       <div class="phrase-section">
-        <h3>${escapeHtml(T(uiText.vocabulary))}</h3>
+        <h3>${escapeHtml(T(ui.vocab))}</h3>
         <div class="vocab-grid">
           ${vocabulary
+            .slice(0, 12)
             .map(
               (item) => `
                 <div class="vocab-item">
@@ -394,310 +517,118 @@ function renderAssistant() {
         </div>
       </div>
     </div>
-
     <div class="phrase-section" style="margin-top: 18px;">
-      <h3>${escapeHtml(T(uiText.generalPhrases))}</h3>
-      ${generalPhrases
-        .map(
-          (group) => `
-            <div class="phrase-section">
-              <div class="filter-group-label">${escapeHtml(T(group.group))}</div>
-              <div class="phrase-grid">${group.phrases.map((phrase) => phraseCard(phrase)).join("")}</div>
-            </div>
-          `,
-        )
-        .join("")}
-    </div>
-
-    <div class="phrase-section" style="margin-top: 18px;">
-      <h3>${escapeHtml(T(uiText.emergencyPhrases))}</h3>
+      <h3>${escapeHtml(T(ui.phraseGroups))}</h3>
       <div class="phrase-grid">
-        ${emergencyPhrases.map((phrase) => phraseCard(phrase)).join("")}
+        ${item.scripts.map((phrase) => phraseCard(phrase)).join("")}
+        ${generalPhrases
+          .flatMap((group) => group.phrases.slice(0, 1))
+          .map((phrase) => phraseCard(phrase))
+          .join("")}
+      </div>
+    </div>
+    <div class="assistant-grid simplified-grid" style="margin-top: 18px;">
+      <div class="phrase-section">
+        <h3>${escapeHtml(T(ui.emergency))}</h3>
+        <div class="phrase-grid compact-phrases">
+          ${emergencyPhrases.slice(0, 4).map((phrase) => phraseCard(phrase)).join("")}
+        </div>
+      </div>
+      <div class="phrase-section">
+        <h3>${escapeHtml(T(ui.terms))}</h3>
+        <div class="phrase-grid compact-phrases">
+          ${shopTerms[0].terms
+            .map(
+              (term) => `
+                <article class="term-card">
+                  <div class="style-meta">
+                    <span class="pill teal">${escapeHtml(term.term)}</span>
+                    <span class="pill">${escapeHtml(term.zh)}</span>
+                  </div>
+                  <p>${escapeHtml(T(term.detail))}</p>
+                </article>
+              `,
+            )
+            .join("")}
+        </div>
       </div>
     </div>
   `;
 }
 
 function phraseCard(phrase) {
-  const phraseText = T(phrase);
   return `
     <article class="phrase-card">
-      <p>${escapeHtml(phraseText)}</p>
-      <p>${escapeHtml(phrase.en === phraseText ? phrase.zh : phrase.en)}</p>
-      <button class="button button-small" type="button" data-copy-text="${encodeURIComponent(phrase.en)}">${escapeHtml(T(uiText.copy))}</button>
+      <p>${escapeHtml(phrase.en)}</p>
+      <p>${escapeHtml(phrase.zh)}</p>
+      <button class="button button-small" type="button" data-copy-text="${encodeURIComponent(phrase.en)}">${escapeHtml(T(ui.copy))}</button>
     </article>
   `;
 }
 
-function renderTerms() {
-  els.terms.innerHTML = `
-    ${sectionHeading(uiText.termsTitle, uiText.termsSubtitle)}
-    <div class="terms-grid">
-      ${shopTerms
-        .map(
-          (region) => `
-            <div class="term-region">
-              <h3>${escapeHtml(T(region.region))}</h3>
-              <div class="phrase-grid">
-                ${region.terms
-                  .map(
-                    (term) => `
-                      <article class="term-card">
-                        <div class="style-meta">
-                          <span class="pill teal">${escapeHtml(term.term)}</span>
-                          <span class="pill">${escapeHtml(term.zh)}</span>
-                        </div>
-                        <p>${escapeHtml(T(term.detail))}</p>
-                      </article>
-                    `,
-                  )
-                  .join("")}
-              </div>
-            </div>
-          `,
-        )
-        .join("")}
-    </div>
-  `;
+function searchQuery(item) {
+  if (item.query) return item.query;
+  return `${item.zh} ${item.en} 发型`;
 }
 
-function renderBooking() {
-  const style = selectedStyle();
-  const selectedServices = [...state.services]
-    .map((id) => serviceOptions.find((service) => service.id === id))
-    .filter(Boolean);
-  const shopType = shopTypes.find((shop) => shop.id === state.shopType) || shopTypes[0];
-  els.booking.innerHTML = `
-    ${sectionHeading(uiText.bookingTitle, uiText.bookingSubtitle)}
-    <div class="booking-grid">
-      <form class="booking-form" id="bookingForm">
-        <div class="control-block">
-          <div class="filter-group-label">${escapeHtml(T(uiText.serviceType))}</div>
-          <div class="segment-row">
-            ${shopTypes
-              .map(
-                (shop) => `
-                  <button class="segment-button${shop.id === state.shopType ? " active" : ""}" type="button" data-shop-type="${shop.id}">
-                    ${escapeHtml(T(shop))}
-                  </button>
-                `,
-              )
-              .join("")}
-          </div>
-        </div>
-
-        <div class="control-block">
-          <div class="filter-group-label">${escapeHtml(T(uiText.serviceOptions))}</div>
-          <div class="service-grid">
-            ${serviceOptions
-              .map(
-                (service) => `
-                  <label class="service-option">
-                    <input type="checkbox" data-service="${service.id}" ${state.services.has(service.id) ? "checked" : ""} />
-                    ${escapeHtml(T(service))}
-                  </label>
-                `,
-              )
-              .join("")}
-          </div>
-        </div>
-
-        <div class="control-block">
-          <div class="filter-group-label">${escapeHtml(T(uiText.customerDetails))}</div>
-          <div class="field-grid">
-            <div class="field">
-              <label for="suburb">${escapeHtml(T(uiText.suburb))}</label>
-              <input id="suburb" name="suburb" autocomplete="address-level2" placeholder="Brisbane CBD" />
-            </div>
-            <div class="field">
-              <label for="date">${escapeHtml(T(uiText.date))}</label>
-              <input id="date" name="date" type="date" />
-            </div>
-            <div class="field">
-              <label for="time">${escapeHtml(T(uiText.time))}</label>
-              <input id="time" name="time" type="time" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="note">${escapeHtml(T(uiText.note))}</label>
-            <textarea id="note" name="note">${escapeHtml(T(uiText.defaultNote))}</textarea>
-          </div>
-          <button class="button button-primary" type="submit">${escapeHtml(T(uiText.requestBooking))}</button>
-        </div>
-      </form>
-
-      <aside class="summary-panel">
-        <div class="style-meta">
-          <span class="pill teal">${escapeHtml(T(shopType))}</span>
-          <span class="pill">${escapeHtml(T(style.name))}</span>
-        </div>
-        <h3>${escapeHtml(T({ en: "Barber-ready summary", zh: "给理发师看的摘要" }))}</h3>
-        <ul class="summary-list">
-          <li><strong>${escapeHtml(T(uiText.serviceOptions))}:</strong> ${escapeHtml(selectedServices.map((service) => T(service)).join(", ") || "-")}</li>
-          <li><strong>${escapeHtml(T(uiText.selected))}:</strong> ${escapeHtml(T(style.name))} / ${escapeHtml(style.name.en)}</li>
-          <li><strong>${escapeHtml(T(uiText.copyScripts))}:</strong> ${escapeHtml(style.scripts[0] ? T(style.scripts[0]) : "")}</li>
-        </ul>
-        ${state.bookingSummary ? `<p>${escapeHtml(state.bookingSummary)}</p>` : ""}
-        <button class="button button-small" type="button" data-copy-current>${escapeHtml(T(uiText.copyScripts))}</button>
-      </aside>
-    </div>
-  `;
+function xhsUrl(item) {
+  return `https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(searchQuery(item))}`;
 }
 
-function selectStyle(id, shouldJump = false) {
-  const style = getStyleById(id);
-  state.selectedStyleId = style.id;
-  state.params = { ...style.controls };
-  state.shopType = defaultShopTypeForStyle(style);
-  state.services = new Set(defaultServicesForStyle(style));
-  if (preview3d) preview3d.setStyle(style, state.params);
-  renderStylesHeader();
+function imageSearchUrl(item) {
+  const query = item.google || `${item.en} hairstyle reference`;
+  return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(query)}`;
+}
+
+function englishSummary(item) {
+  const scripts = item.scripts.map((script) => script.en).join(" ");
+  return `${item.en}. ${item.description.en} ${scripts}`;
+}
+
+function selectStyle(id, shouldScroll = false) {
+  state.selectedKind = "style";
+  state.selectedStyleId = id;
+  renderSelectedPanel();
+  renderPermFinder();
   renderStyleGrid();
-  renderPreviewHeader();
-  renderModelOverlay();
-  renderControlPanel();
-  renderAssistant();
-  renderBooking();
-  if (shouldJump) scrollToSection("preview");
-}
-
-function defaultShopTypeForStyle(style) {
-  if (style.gender === "women") return "hair-salon";
-  return "barbershop";
-}
-
-function defaultServicesForStyle(style) {
-  if (style.id === "beard-trim") return ["beard"];
-  if (style.id === "hot-towel-shave") return ["hot-towel"];
-  if (style.id === "edge-trim") return ["edge-trim"];
-  if (style.tags.includes("curly") || style.tags.includes("wavy")) return ["haircut", "perm"];
-  if (style.tags.includes("tied")) return ["haircut", "blow-dry"];
-  return ["haircut"];
-}
-
-function scrollToSection(id) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  if (window.location.hash !== `#${id}`) {
-    history.replaceState(null, "", `#${id}`);
+  renderPhrases();
+  if (shouldScroll) {
+    document.getElementById("phrases")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    history.replaceState(null, "", "#phrases");
   }
 }
 
-function currentScriptText(style = selectedStyle()) {
-  return style.scripts.map((script) => script.en).join("\n");
+function selectPerm(id, shouldScroll = false) {
+  state.selectedKind = "perm";
+  state.selectedPermId = id;
+  renderSelectedPanel();
+  renderPermFinder();
+  renderStyleGrid();
+  renderPhrases();
+  if (shouldScroll) {
+    document.getElementById("phrases")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    history.replaceState(null, "", "#phrases");
+  }
 }
 
 async function copyText(value) {
   window.__lastCopied = value;
   try {
     await navigator.clipboard.writeText(value);
-    showToast(T(uiText.copied));
+    showToast(T(ui.copied));
     return;
   } catch {
-    try {
-      const input = document.createElement("textarea");
-      input.value = value;
-      input.setAttribute("readonly", "");
-      input.style.position = "fixed";
-      input.style.opacity = "0";
-      document.body.append(input);
-      input.select();
-      const didCopy = document.execCommand("copy");
-      input.remove();
-      if (!didCopy) throw new Error("execCommand copy failed");
-      showToast(T(uiText.copied));
-      return;
-    } catch {
-      showToast(T({ en: "Copy did not complete", zh: "复制未完成" }));
-    }
+    const input = document.createElement("textarea");
+    input.value = value;
+    input.setAttribute("readonly", "");
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.append(input);
+    input.select();
+    document.execCommand("copy");
+    input.remove();
+    showToast(T(ui.copied));
   }
-}
-
-function downloadDataUrl(dataUrl, filename) {
-  const link = document.createElement("a");
-  link.href = dataUrl;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-}
-
-function loadImage(dataUrl) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = dataUrl;
-  });
-}
-
-function wrapText(ctx, textValue, x, y, maxWidth, lineHeight, maxLines = 10) {
-  const words = String(textValue).split(/\s+/);
-  let line = "";
-  let lines = 0;
-  for (const word of words) {
-    const testLine = line ? `${line} ${word}` : word;
-    if (ctx.measureText(testLine).width > maxWidth && line) {
-      ctx.fillText(line, x, y);
-      y += lineHeight;
-      line = word;
-      lines += 1;
-      if (lines >= maxLines) return y;
-    } else {
-      line = testLine;
-    }
-  }
-  if (line && lines < maxLines) {
-    ctx.fillText(line, x, y);
-    y += lineHeight;
-  }
-  return y;
-}
-
-async function saveBarberCard() {
-  if (!preview3d) return;
-  const style = selectedStyle();
-  const image = await loadImage(preview3d.capture());
-  const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 1600;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#f7f5ef";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.fillStyle = "#1e2426";
-  ctx.font = "700 46px system-ui, sans-serif";
-  ctx.fillText("AU Barber Card", 80, 82);
-  ctx.font = "700 34px system-ui, sans-serif";
-  ctx.fillText(`${style.name.en} / ${style.name.zh}`, 80, 134);
-
-  ctx.drawImage(image, 90, 170, 1020, 860);
-
-  ctx.fillStyle = "#186c68";
-  ctx.font = "700 34px system-ui, sans-serif";
-  ctx.fillText("Scripts to show the barber", 80, 1096);
-
-  ctx.fillStyle = "#1e2426";
-  ctx.font = "28px system-ui, sans-serif";
-  let y = 1148;
-  style.scripts.forEach((script, index) => {
-    ctx.font = "700 28px system-ui, sans-serif";
-    ctx.fillText(`${index + 1}.`, 80, y);
-    ctx.font = "28px system-ui, sans-serif";
-    y = wrapText(ctx, `${script.en} / ${script.zh}`, 125, y, 960, 42, 3) + 12;
-  });
-
-  ctx.fillStyle = "#5f696d";
-  ctx.font = "24px system-ui, sans-serif";
-  wrapText(ctx, `Controls: length ${state.params.overallLength}%, sides ${taperLabel(Number(state.params.sideLength))}, top ${state.params.topVolume}%, layers ${state.params.layers}%`, 80, 1508, 1040, 34, 2);
-
-  downloadDataUrl(canvas.toDataURL("image/png"), `${style.id}-barber-card.png`);
-}
-
-function updateSliderValue(controlId, value) {
-  const style = selectedStyle();
-  const def = controlDefinitions(style).find((control) => control.id === controlId);
-  const output = document.getElementById(`value-${controlId}`);
-  if (output && def) output.textContent = def.valueText(Number(value));
 }
 
 document.addEventListener("click", (event) => {
@@ -707,7 +638,6 @@ document.addEventListener("click", (event) => {
   if (target.id === "languageToggle") {
     state.lang = state.lang === "en" ? "zh" : "en";
     renderAll();
-    if (preview3d) preview3d.updateParams(state.params);
     return;
   }
 
@@ -720,108 +650,40 @@ document.addEventListener("click", (event) => {
     return;
   }
 
-  const selectId = target.dataset.selectStyle;
-  if (selectId) {
-    selectStyle(selectId, target.dataset.jump === "preview");
+  const styleId = target.dataset.selectStyle;
+  if (styleId) {
+    selectStyle(styleId, true);
     return;
   }
 
-  const copyStyle = target.dataset.copyStyle;
-  if (copyStyle) {
-    copyText(currentScriptText(getStyleById(copyStyle)));
+  const permId = target.dataset.selectPerm;
+  if (permId) {
+    selectPerm(permId, true);
+    return;
+  }
+
+  const copyStyleId = target.dataset.copyStyle;
+  if (copyStyleId) {
+    selectStyle(copyStyleId);
+    copyText(englishSummary(normaliseStyle(getStyleById(copyStyleId))));
+    return;
+  }
+
+  const copyPermId = target.dataset.copyPerm;
+  if (copyPermId) {
+    selectPerm(copyPermId);
+    copyText(englishSummary(selectedPerm()));
     return;
   }
 
   if (target.dataset.copyCurrent !== undefined) {
-    copyText(currentScriptText());
+    copyText(englishSummary(selectedItem()));
     return;
   }
 
-  const copyTextValue = target.dataset.copyText;
-  if (copyTextValue) {
-    copyText(decodeURIComponent(copyTextValue));
-    return;
+  if (target.dataset.copyText) {
+    copyText(decodeURIComponent(target.dataset.copyText));
   }
-
-  if (target.dataset.resetStyle !== undefined) {
-    const style = selectedStyle();
-    state.params = { ...style.controls };
-    if (preview3d) preview3d.setStyle(style, state.params);
-    renderControlPanel();
-    renderModelOverlay();
-    return;
-  }
-
-  if (target.dataset.saveLook !== undefined) {
-    if (preview3d) downloadDataUrl(preview3d.capture(), `${selectedStyle().id}-3d-look.png`);
-    return;
-  }
-
-  if (target.dataset.saveCard !== undefined) {
-    saveBarberCard();
-    return;
-  }
-
-  const scrollTarget = target.dataset.scrollTarget;
-  if (scrollTarget) {
-    scrollToSection(scrollTarget);
-    return;
-  }
-
-  const shopType = target.dataset.shopType;
-  if (shopType) {
-    state.shopType = shopType;
-    renderBooking();
-  }
-});
-
-document.addEventListener("input", (event) => {
-  const controlId = event.target.dataset.control;
-  if (controlId) {
-    const value = Number(event.target.value);
-    state.params[controlId] = value;
-    updateSliderValue(controlId, value);
-    if (preview3d) preview3d.updateParams(state.params);
-  }
-});
-
-document.addEventListener("change", (event) => {
-  const serviceId = event.target.dataset.service;
-  if (serviceId) {
-    if (event.target.checked) state.services.add(serviceId);
-    else state.services.delete(serviceId);
-    renderBooking();
-    return;
-  }
-
-  if (event.target.id === "referenceInput" && event.target.files?.[0]) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.referenceDataUrl = reader.result;
-      renderControlPanel();
-    };
-    reader.readAsDataURL(event.target.files[0]);
-  }
-});
-
-document.addEventListener("submit", (event) => {
-  if (event.target.id !== "bookingForm") return;
-  event.preventDefault();
-  const form = new FormData(event.target);
-  const suburb = form.get("suburb") || "your local suburb";
-  const date = form.get("date") || "preferred date";
-  const time = form.get("time") || "preferred time";
-  const shopType = shopTypes.find((shop) => shop.id === state.shopType) || shopTypes[0];
-  const services = [...state.services]
-    .map((id) => serviceOptions.find((service) => service.id === id))
-    .filter(Boolean)
-    .map((service) => service.en)
-    .join(", ");
-  state.bookingSummary = `${T(uiText.bookingReady)}: ${T(shopType)} · ${services || "Haircut"} · ${suburb} · ${date} ${time}.`;
-  renderBooking();
-  showToast(T(uiText.bookingReady));
 });
 
 renderAll();
-preview3d = new HairPreview3D(els.modelViewer);
-preview3d.setStyle(selectedStyle(), state.params);

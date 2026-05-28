@@ -233,6 +233,10 @@ button {
   gap: 18px;
 }
 
+.compact-home {
+  align-items: stretch;
+}
+
 .home-actions {
   display: flex;
   flex-wrap: wrap;
@@ -245,9 +249,14 @@ button {
   gap: 10px;
 }
 
+.step-flow {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .flow-item,
 .stat-item,
 .style-card,
+.perm-card,
 .phrase-card,
 .term-card,
 .service-option,
@@ -302,6 +311,34 @@ button {
   margin: 18px 0;
 }
 
+.selected-panel {
+  margin: 18px 0;
+}
+
+.selected-card {
+  display: grid;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--teal);
+  border-radius: var(--radius);
+  background: #f6fbfa;
+}
+
+.selected-card h3 {
+  margin: 8px 0 6px;
+  font-size: clamp(1.15rem, 3vw, 1.6rem);
+}
+
+.selected-card p {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+
+.selected-actions {
+  align-content: start;
+}
+
 .filter-group {
   display: grid;
   gap: 8px;
@@ -341,16 +378,32 @@ button {
   gap: 12px;
 }
 
-.style-card {
+.perm-grid {
   display: grid;
-  min-height: 265px;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 12px;
+}
+
+.style-card,
+.perm-card {
+  display: grid;
+  min-height: 238px;
   padding: 14px;
   gap: 10px;
+}
+
+.perm-card {
+  min-height: 245px;
 }
 
 .style-card.selected {
   border-color: var(--teal);
   box-shadow: inset 0 0 0 1px var(--teal);
+}
+
+.perm-card.selected {
+  border-color: var(--coral);
+  box-shadow: inset 0 0 0 1px var(--coral);
 }
 
 .style-card h3,
@@ -363,11 +416,36 @@ button {
 }
 
 .style-card p,
+.perm-card p,
 .phrase-card p,
 .term-card p,
 .summary-panel p {
   margin: 0;
   color: var(--muted);
+}
+
+.style-title-button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.style-title-button span {
+  font-size: 1.08rem;
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.style-title-button small {
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 750;
 }
 
 .style-meta {
@@ -406,6 +484,10 @@ button {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: auto;
+}
+
+.minimal-actions .button {
+  width: 100%;
 }
 
 .studio-layout {
@@ -569,6 +651,14 @@ button {
   gap: 14px;
 }
 
+.simplified-grid {
+  align-items: start;
+}
+
+.feature-card {
+  min-height: 0;
+}
+
 .phrase-section {
   display: grid;
   gap: 10px;
@@ -589,6 +679,11 @@ button {
   min-height: 138px;
   gap: 10px;
   padding: 12px;
+}
+
+.compact-phrases .phrase-card,
+.compact-phrases .term-card {
+  min-height: 0;
 }
 
 .phrase-card .button {
@@ -766,6 +861,10 @@ button {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  .step-flow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .stat-row {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -792,6 +891,10 @@ button {
     grid-template-columns: minmax(0, 1fr) minmax(300px, 0.55fr);
     align-items: start;
   }
+
+  .selected-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 @media (min-width: 1080px) {
@@ -802,6 +905,7 @@ button {
 
 @media (max-width: 420px) {
   .style-card-actions,
+  .step-flow,
   .field-grid {
     grid-template-columns: 1fr;
   }
