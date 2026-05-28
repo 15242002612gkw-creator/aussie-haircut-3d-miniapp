@@ -1,246 +1,475 @@
-import {
-  emergencyPhrases,
-  generalPhrases,
-  getStyleById,
-  hairstyles,
-  labelForTag,
-  shopTerms,
-  tagGroups,
-  text,
-  vocabulary,
-} from "./data.js";
+import { emergencyPhrases, generalPhrases, text, vocabulary } from "./data.js";
 
 const pages = [
   { id: "home", en: "Home", zh: "首页" },
-  { id: "styles", en: "Find Styles", zh: "找发型" },
-  { id: "phrases", en: "English Script", zh: "英文表达" },
+  { id: "styles", en: "Perm Finder", zh: "烫发查名" },
+  { id: "phrases", en: "English Script", zh: "英文话术" },
 ];
 
 const ui = {
-  brand: { en: "Perm Name Finder & Barber English", zh: "烫发名称查找 + 理发英文" },
+  brand: { en: "Perm Name Finder", zh: "烫发名称查找器" },
   tagline: {
-    en: "Start from the curl effect you want. Find similar references online, then copy natural English for a foreign barber or hairdresser.",
-    zh: "先从你想要的卷度效果开始选，直接找同类型参考图，再复制能跟外国理发师讲清楚的地道英文。",
+    en: "Pick men's or women's perms, open Xiaohongshu references, then copy clear English for a foreign barber or hairdresser.",
+    zh: "先分男士/女士烫发，打开小红书同类型参考图，再复制能讲给外国理发师听懂的英文。",
   },
   language: { en: "中文", zh: "English" },
-  start: { en: "Find a perm look", zh: "开始找烫发" },
-  script: { en: "Copy English script", zh: "复制英文话术" },
-  stylesTitle: { en: "Find the name of the perm look", zh: "找到这类烫发叫什么" },
+  startMen: { en: "Men's perms", zh: "男士烫发" },
+  startWomen: { en: "Women's perms", zh: "女士烫发" },
+  copyCurrent: { en: "Copy English", zh: "复制英文" },
+  stylesTitle: { en: "Find what this perm is called", zh: "这类烫发叫什么" },
   stylesSubtitle: {
-    en: "Most Chinese salon names do not translate word-for-word overseas. Use the visual reference plus the effect-based English below.",
-    zh: "很多中文烫发名在国外没有一一对应叫法。用同款参考图 + 下面的效果型英文表达，沟通最稳。",
+    en: "Chinese salon names often do not translate directly overseas. Use the Xiaohongshu reference and the effect-based English wording together.",
+    zh: "很多中文烫发名在国外没有直译。最稳的方式是：小红书参考图 + 效果型英文描述一起给理发师看。",
   },
-  selected: { en: "Selected style", zh: "当前选择" },
-  xhs: { en: "Find refs", zh: "找参考图" },
-  google: { en: "Image search", zh: "图片搜索" },
-  copy: { en: "Copy English", zh: "复制英文" },
+  selected: { en: "Selected", zh: "当前选择" },
+  commonName: { en: "Chinese search name", zh: "小红书常用名" },
+  englishName: { en: "English description", zh: "英文效果描述" },
+  xhs: { en: "Open Xiaohongshu", zh: "找小红书参考图" },
   copied: { en: "Copied", zh: "已复制" },
-  use: { en: "Use", zh: "选用" },
-  phraseTitle: { en: "Barber-ready English", zh: "可直接给理发师看的英文" },
+  use: { en: "Use this look", zh: "选这个" },
+  men: { en: "Men", zh: "男士" },
+  women: { en: "Women", zh: "女士" },
+  namesNote: {
+    en: "Tip: overseas salons may not know the Chinese name. Show the images and describe the shape, curl size, volume, and where the curl starts.",
+    zh: "提示：国外理发师不一定认识中文名。给他们看图时，重点说卷度大小、蓬松程度、卷从哪里开始。",
+  },
+  phraseTitle: { en: "Barber-ready English", zh: "直接给理发师看的英文" },
   phraseSubtitle: {
-    en: "The selected hairstyle stays here with an accurate English description, useful phrases, and key haircut vocabulary.",
-    zh: "当前发型会自动生成英文描述、实用句子和必要剪发词汇。",
+    en: "The selected perm generates one concise script, plus useful words for adjusting length, volume, sides, fringe, and curl size.",
+    zh: "当前烫发会自动生成一段完整英文，再配上长度、蓬松、两侧、刘海和卷度的常用表达。",
   },
-  xhsHelp: {
-    en: "Reference search opens Xiaohongshu with Chinese salon keywords for similar looks.",
-    zh: "参考图会跳转小红书，用中文沙龙关键词找同类型效果。",
-  },
-  terms: { en: "Small shop-name guide", zh: "店名小词典" },
-  vocab: { en: "Useful haircut words", zh: "常用剪发词" },
-  emergency: { en: "Quick rescue phrases", zh: "现场救急句" },
-  phraseGroups: { en: "More wording", zh: "更多表达" },
-  permLooks: { en: "Start here if you only know the curl effect", zh: "只知道想要什么卷？从这里开始" },
-  allStyles: { en: "Full hairstyle library", zh: "完整发型库" },
+  quickWords: { en: "Useful words", zh: "常用词" },
+  morePhrases: { en: "More phrases", zh: "更多可复制句子" },
+  emergency: { en: "Rescue phrases", zh: "现场救急句" },
 };
 
-const state = {
-  lang: "en",
-  filters: new Set(),
-  selectedKind: "perm",
-  selectedStyleId: "mens-textured-perm",
-  selectedPermId: "loose-digital-perm",
-};
+const genderOptions = [
+  { id: "men", label: ui.men, defaultId: "mens-textured-perm" },
+  { id: "women", label: ui.women, defaultId: "french-perm" },
+];
 
 const permLooks = [
   {
-    id: "loose-digital-perm",
-    zh: "松弛大卷 / 韩系大波浪",
-    en: "Loose digital perm / soft S-shaped waves",
-    category: { en: "Soft big waves", zh: "大波浪类" },
+    id: "mens-textured-perm",
+    gender: "men",
+    zh: "男士纹理烫",
+    en: "Men's textured perm",
+    category: { en: "Natural texture", zh: "自然纹理" },
+    aliases: ["纹理烫", "男生纹理烫"],
     description: {
-      en: "Large, relaxed S-shaped waves from the mid-lengths to the ends, with a natural top and soft movement.",
-      zh: "中段到发尾是松弛大 S 卷，头顶自然，整体柔和有空气感。",
+      en: "Loose movement and volume on top, with a natural messy texture rather than tight curls.",
+      zh: "头顶有松散纹理和自然蓬松感，不是小卷，也不是爆炸卷。",
     },
-    query: "松弛大卷 韩系大波浪 数码烫 烫发",
-    google: "loose digital perm soft S waves hairstyle",
+    query: "男士纹理烫 男生纹理烫 发型",
     scripts: [
       {
-        en: "I'd like a loose digital perm with soft, large S-shaped waves through the mid-lengths and ends.",
-        zh: "我想要松弛一点的数码烫，中段到发尾是大的 S 型波浪。",
+        en: "I found this reference as 男士纹理烫. I'd describe it as a men's textured perm: loose natural movement on top, not tight curls.",
+        zh: "我找到的中文名是男士纹理烫。英文可以说：头顶自然松散、有纹理，不要小卷。",
       },
       {
-        en: "Please keep the top natural and avoid tight curls or too much volume.",
-        zh: "头顶保持自然，不要小卷，也不要太蓬。",
+        en: "Please keep the sides tidy and blend the top texture softly so it still looks easy to style day to day.",
+        zh: "两侧请保持清爽，头顶纹理自然衔接，日常好打理。",
       },
     ],
   },
   {
     id: "root-lift-perm",
+    gender: "men",
     zh: "摩根烫 / 发根烫",
-    en: "Root lift perm / subtle root volume",
-    category: { en: "Root volume", zh: "发根蓬松类" },
+    en: "Root lift perm",
+    category: { en: "Root volume", zh: "发根蓬松" },
+    aliases: ["摩根烫", "发根烫", "摩根碎盖"],
     description: {
-      en: "A subtle lift at the roots, especially around the crown and part line, without making the lengths curly.",
-      zh: "重点让发根、头顶和分缝附近蓬起来，不是把发尾烫卷。",
+      en: "A subtle lift at the roots, especially around the crown, to stop the hair sitting flat.",
+      zh: "重点让发根和头顶蓬起来，解决贴头皮，不是把全头烫卷。",
     },
-    query: "摩根烫 发根烫 头顶蓬松 烫发",
-    google: "root lift perm subtle root volume hair",
+    query: "男士摩根烫 发根烫 摩根碎盖",
     scripts: [
       {
-        en: "I'm after a subtle root lift perm, mainly around the crown and part line.",
-        zh: "我想做轻微发根烫，主要是头顶和分缝附近蓬松。",
+        en: "I want a subtle root lift perm, mainly around the crown, so the top does not sit flat.",
+        zh: "我想做轻微发根烫，主要让头顶不要贴头皮。",
       },
       {
-        en: "I don't want the ends curled; I just want the roots to sit less flat.",
-        zh: "发尾不想卷，只想让发根不要太贴头皮。",
+        en: "Please do not curl the ends too much; I only want soft root volume.",
+        zh: "发尾不要太卷，只想要发根蓬松。",
       },
     ],
   },
   {
-    id: "mens-textured-perm",
-    zh: "男士纹理烫",
-    en: "Men's textured perm",
-    category: { en: "Men's texture", zh: "男士纹理类" },
+    id: "down-perm",
+    gender: "men",
+    zh: "服帖烫 / 侧边服帖烫",
+    en: "Down perm for the sides",
+    category: { en: "Tidy sides", zh: "两侧服帖" },
+    aliases: ["服帖烫", "韩式服帖烫"],
     description: {
-      en: "Loose texture on top for movement and volume, with tidy sides and no tight ringlets.",
-      zh: "头顶有松散纹理和蓬松度，两侧清爽，不是小羊毛卷。",
+      en: "A perm technique used to calm bulky sides so the hair sits flatter and cleaner around the temples.",
+      zh: "让两侧炸开的头发更服帖，太阳穴和鬓角附近看起来更干净。",
     },
-    query: "男士纹理烫 摩根碎盖 纹理烫 男生",
-    google: "men's textured perm loose top hairstyle",
+    query: "男士服帖烫 侧边服帖烫 韩式服帖烫",
     scripts: [
       {
-        en: "I'd like a men's textured perm, loose and natural on top, not tight curls.",
-        zh: "我想做男士纹理烫，头顶自然松散，不要小卷。",
+        en: "I'd like a down perm on the sides so the hair sits flatter around the temples.",
+        zh: "我想在两侧做服帖烫，让太阳穴附近不要炸开。",
       },
       {
-        en: "Please keep the sides tidy and blend the texture softly into the top.",
-        zh: "两侧请修干净，头顶纹理自然衔接。",
+        en: "Please keep the top natural; the main goal is to control the bulky sides.",
+        zh: "头顶保持自然，主要是控制两侧蓬出来的部分。",
       },
     ],
   },
   {
-    id: "french-soft-curls",
-    zh: "法式卷 / 法式烫",
-    en: "Soft French curls / loose romantic curls",
-    category: { en: "Airy curls", zh: "法式空气感" },
+    id: "foil-perm",
+    gender: "men",
+    zh: "锡纸烫",
+    en: "Foil perm / piecey textured perm",
+    category: { en: "Piecey texture", zh: "束状纹理" },
+    aliases: ["锡纸烫", "锡纸前刺"],
     description: {
-      en: "Soft, airy curls with face-framing movement, more romantic and relaxed than a set curl.",
-      zh: "柔和蓬松的空气感卷，脸周自然修饰，比固定卷更慵懒。",
+      en: "A stronger, piecey texture with separated strands, more obvious and edgy than a soft textured perm.",
+      zh: "束状感更明显，纹理更强，比普通纹理烫更有个性。",
     },
-    query: "法式卷 法式烫 慵懒卷 烫发",
-    google: "soft French curls loose romantic perm",
+    query: "男生锡纸烫 锡纸前刺 发型",
     scripts: [
       {
-        en: "I'd like soft French-style curls with airy volume and natural face-framing movement.",
-        zh: "我想要法式感觉的柔和卷，轻盈蓬松，脸周自然修饰。",
+        en: "This is called 锡纸烫 in Chinese. In English, I'd describe it as a piecey foil perm with separated texture.",
+        zh: "中文叫锡纸烫。英文可以说：束状分明、有分离感的纹理烫。",
       },
       {
-        en: "Please make it relaxed rather than too polished or set.",
-        zh: "希望慵懒自然一点，不要太固定或太精致。",
+        en: "Please keep it textured but not too frizzy, and do not make the sides bulky.",
+        zh: "希望有纹理但不要毛躁，两侧不要太炸。",
       },
     ],
   },
   {
-    id: "egg-roll-waves",
-    zh: "蛋卷头 / 水波纹",
-    en: "S-wave perm / egg roll waves",
-    category: { en: "Even S-waves", zh: "均匀波纹类" },
+    id: "clip-perm",
+    gender: "men",
+    zh: "钢夹烫",
+    en: "Clip perm / pin-curl texture perm",
+    category: { en: "Separated bends", zh: "硬朗纹理" },
+    aliases: ["钢夹烫", "钢夹前刺"],
     description: {
-      en: "Even, repeated S-shaped waves with a playful full texture, usually from near the ears down.",
-      zh: "规律重复的 S 型波纹，纹理明显，通常从耳朵附近往下开始。",
+      en: "Defined bends and lifted strands, usually sharper and more structured than a loose textured perm.",
+      zh: "发束弯折感和支撑感更明显，比自然纹理烫更硬朗。",
     },
-    query: "蛋卷头 水波纹 S卷 烫发",
-    google: "S wave perm egg roll waves hairstyle",
+    query: "男生钢夹烫 钢夹前刺 发型",
     scripts: [
       {
-        en: "I'd like an S-wave perm with even, soft waves, similar to egg roll waves.",
-        zh: "我想要 S 型波纹烫，波纹均匀柔和，类似蛋卷头。",
+        en: "I found this as 钢夹烫. I'd describe it as a clip perm with defined bends and lifted texture.",
+        zh: "中文名是钢夹烫。英文可以说：有弯折感、支撑感强的纹理烫。",
       },
       {
-        en: "Please keep the waves full but not frizzy or overly puffy.",
-        zh: "希望波纹饱满，但不要毛躁或太炸。",
+        en: "Please keep the texture clean and separated, not fluffy all over.",
+        zh: "希望纹理干净分明，不要整头蓬乱。",
       },
     ],
   },
   {
-    id: "tight-wool-curls",
-    zh: "小羊毛卷 / 泰迪卷",
+    id: "directional-perm",
+    gender: "men",
+    zh: "定位烫",
+    en: "Directional perm / shape-control perm",
+    category: { en: "Shape control", zh: "方向定型" },
+    aliases: ["定位烫", "发根定位"],
+    description: {
+      en: "A light perm used to help the fringe or top sit in a chosen direction without looking very curly.",
+      zh: "帮助刘海或头顶按指定方向走，不追求明显卷度。",
+    },
+    query: "男生定位烫 发根定位 烫发",
+    scripts: [
+      {
+        en: "I'd like a light directional perm so the fringe and top naturally sit this way.",
+        zh: "我想做轻微定位烫，让刘海和头顶自然按这个方向走。",
+      },
+      {
+        en: "Please keep the curl very subtle; I mainly want shape and hold.",
+        zh: "卷度要很轻，主要想要方向和支撑。",
+      },
+    ],
+  },
+  {
+    id: "korean-parted-texture",
+    gender: "men",
+    zh: "微分纹理烫 / 微分碎盖烫",
+    en: "Korean-style parted textured perm",
+    category: { en: "Korean fringe", zh: "韩系微分" },
+    aliases: ["微分纹理烫", "微分碎盖", "韩式微分"],
+    description: {
+      en: "Soft texture with a slight centre or off-centre part, often used for a Korean-style fringe shape.",
+      zh: "带轻微中分或偏分的韩系刘海纹理，整体自然柔和。",
+    },
+    query: "微分纹理烫 微分碎盖烫 韩式微分 男生",
+    scripts: [
+      {
+        en: "I'd like a Korean-style parted textured perm with a soft fringe split, not a hard middle part.",
+        zh: "我想要韩式微分纹理烫，刘海自然分开，不要很死板的中分。",
+      },
+      {
+        en: "Please keep the top airy and the fringe soft around the forehead.",
+        zh: "头顶要轻盈，刘海在额头附近自然柔和。",
+      },
+    ],
+  },
+  {
+    id: "spiky-texture-perm",
+    gender: "men",
+    zh: "烟花烫 / 束状纹理烫",
+    en: "Spiky textured perm",
+    category: { en: "High texture", zh: "强纹理" },
+    aliases: ["烟花烫", "束状纹理烫"],
+    description: {
+      en: "A bolder texture with lifted, separated strands and more visible volume.",
+      zh: "发束更炸、更立体，纹理和蓬松度都更强。",
+    },
+    query: "男生烟花烫 束状纹理烫 发型",
+    scripts: [
+      {
+        en: "I want a spiky textured perm with lifted, separated strands, similar to this 烟花烫 reference.",
+        zh: "我想要烟花烫这种束状纹理，发束有支撑感和分离感。",
+      },
+      {
+        en: "Please control the volume at the sides so it does not get too wide.",
+        zh: "两侧蓬松度请控制住，不要横向变宽。",
+      },
+    ],
+  },
+  {
+    id: "french-perm",
+    gender: "women",
+    zh: "法式烫 / 法式卷",
+    en: "Soft French-style curls",
+    category: { en: "Airy loose curls", zh: "慵懒空气卷" },
+    aliases: ["法式烫", "法式卷", "慵懒卷"],
+    description: {
+      en: "Soft airy waves with a relaxed, face-framing shape; not overly polished or tight.",
+      zh: "柔和空气感卷，脸周自然修饰，慵懒但不凌乱。",
+    },
+    query: "法式烫 法式卷 女生 烫发",
+    scripts: [
+      {
+        en: "I found this as 法式烫. I'd like soft French-style curls with airy volume and natural face-framing movement.",
+        zh: "中文名是法式烫。英文可以说：柔和、空气感、脸周自然修饰的卷。",
+      },
+      {
+        en: "Please make it relaxed rather than too neat, tight, or salon-set.",
+        zh: "希望慵懒自然，不要太整齐、太小卷或太固定。",
+      },
+    ],
+  },
+  {
+    id: "muma-waves",
+    gender: "women",
+    zh: "木马卷 / 木马烫",
+    en: "Loose vertical wave perm",
+    category: { en: "Soft vertical waves", zh: "柔和波浪" },
+    aliases: ["木马卷", "木马烫"],
+    description: {
+      en: "Loose vertical waves with a gentle, slightly retro shape; softer than uniform egg-roll waves.",
+      zh: "纵向大波纹，温柔带一点复古感，比蛋卷头更松弛。",
+    },
+    query: "木马卷 木马烫 女生 烫发",
+    scripts: [
+      {
+        en: "This reference is called 木马卷 in Chinese. I'd describe it as loose vertical waves with a soft, natural finish.",
+        zh: "中文叫木马卷。英文可以说：松弛的纵向波浪，整体自然柔和。",
+      },
+      {
+        en: "Please keep the waves loose and avoid making them too uniform or tight.",
+        zh: "波纹要松一点，不要太规律或太小卷。",
+      },
+    ],
+  },
+  {
+    id: "cloud-perm",
+    gender: "women",
+    zh: "云朵烫",
+    en: "Airy cloud perm",
+    category: { en: "Airy volume", zh: "轻盈蓬松" },
+    aliases: ["云朵烫", "云朵卷"],
+    description: {
+      en: "Soft, fluffy volume with gentle curves, usually more about airy shape than obvious curls.",
+      zh: "像云朵一样轻盈蓬松，重点是柔和弧度和空气感，不是明显小卷。",
+    },
+    query: "云朵烫 云朵卷 女生 烫发",
+    scripts: [
+      {
+        en: "I'd like an airy cloud perm: soft volume and gentle curves, not obvious tight curls.",
+        zh: "我想要云朵烫：轻盈蓬松、有柔和弧度，不要明显小卷。",
+      },
+      {
+        en: "Please keep the top natural and the ends soft, with an easy everyday shape.",
+        zh: "头顶自然，发尾柔和，日常容易打理。",
+      },
+    ],
+  },
+  {
+    id: "cushion-perm",
+    gender: "women",
+    zh: "气垫烫",
+    en: "Soft volume perm",
+    category: { en: "Soft fullness", zh: "蓬松显发量" },
+    aliases: ["气垫烫", "空气感烫"],
+    description: {
+      en: "Soft fullness and bounce for flat hair, usually with a light bend rather than a strong curl pattern.",
+      zh: "增加发量感和弹性，卷度轻，更像自然蓬起来。",
+    },
+    query: "气垫烫 女生 烫发 空气感",
+    scripts: [
+      {
+        en: "I'd like a soft volume perm, similar to 气垫烫, to make my hair look fuller without strong curls.",
+        zh: "我想要气垫烫这种柔和蓬松感，让头发显多，但不要强烈卷度。",
+      },
+      {
+        en: "Please focus on natural bounce and keep it easy to blow-dry.",
+        zh: "重点是自然弹性，日常容易吹出来。",
+      },
+    ],
+  },
+  {
+    id: "fishtail-perm",
+    gender: "women",
+    zh: "鱼尾烫",
+    en: "Fishtail ends / flipped layered waves",
+    category: { en: "Flipped ends", zh: "发尾外翻" },
+    aliases: ["鱼尾烫", "鱼尾卷"],
+    description: {
+      en: "Layered waves with the ends flicking outward, creating a light fishtail-like movement.",
+      zh: "层次波浪加发尾外翻，发尾像鱼尾一样轻盈摆动。",
+    },
+    query: "鱼尾烫 鱼尾卷 女生 发尾外翻",
+    scripts: [
+      {
+        en: "I'd like fishtail-style ends with soft layered waves and an outward flick at the bottom.",
+        zh: "我想要鱼尾烫这种层次波浪，发尾轻微向外翻。",
+      },
+      {
+        en: "Please keep the top smooth and put the movement mainly through the lower half.",
+        zh: "头顶保持顺，动感主要在下半段和发尾。",
+      },
+    ],
+  },
+  {
+    id: "egg-roll-perm",
+    gender: "women",
+    zh: "蛋卷头 / 蛋卷烫",
+    en: "Egg roll waves / even S-wave perm",
+    category: { en: "Even S-waves", zh: "规律 S 波纹" },
+    aliases: ["蛋卷头", "蛋卷烫", "蛋蛋卷"],
+    description: {
+      en: "Repeated, even S-shaped waves with a fuller, cute-retro texture.",
+      zh: "规律重复的 S 型波纹，蓬松、有复古甜感。",
+    },
+    query: "蛋卷头 蛋卷烫 蛋蛋卷 女生",
+    scripts: [
+      {
+        en: "I want egg roll waves: even soft S-waves with fullness, but not frizzy.",
+        zh: "我想要蛋卷头：均匀 S 波纹，有蓬松感但不要毛躁。",
+      },
+      {
+        en: "Please keep the wave size medium, not tiny curls.",
+        zh: "卷度保持中等，不要细小卷。",
+      },
+    ],
+  },
+  {
+    id: "water-wave-perm",
+    gender: "women",
+    zh: "水波纹烫",
+    en: "Water wave perm",
+    category: { en: "Ripple waves", zh: "水波纹" },
+    aliases: ["水波纹", "水波纹烫"],
+    description: {
+      en: "Soft ripple-like waves, smoother and more flowing than small curls.",
+      zh: "像水波一样连续起伏，比小卷更顺、更流动。",
+    },
+    query: "水波纹烫 水波纹 女生 烫发",
+    scripts: [
+      {
+        en: "I'd like a water wave perm with smooth ripple-like waves, not tight curls.",
+        zh: "我想要水波纹烫：连续柔和的波纹，不要小卷。",
+      },
+      {
+        en: "Please make the waves soft and glossy rather than fluffy.",
+        zh: "希望波纹柔和有光泽，不要炸毛。",
+      },
+    ],
+  },
+  {
+    id: "wool-curls",
+    gender: "women",
+    zh: "羊毛卷 / 小羊毛卷",
     en: "Tight small curls / spiral perm",
-    category: { en: "Small curls", zh: "小卷类" },
+    category: { en: "Small curls", zh: "细密小卷" },
+    aliases: ["羊毛卷", "小羊毛卷", "泰迪卷"],
     description: {
-      en: "Small, defined curls with visible texture and volume control, closer to a spiral perm than loose waves.",
-      zh: "细密、清晰的小卷，纹理很明显，需要控制蓬松度。",
+      en: "Small defined curls with visible texture. It creates volume, so the shape needs careful control.",
+      zh: "细密清晰的小卷，纹理明显，会显蓬松，所以需要控制轮廓。",
     },
-    query: "小羊毛卷 泰迪卷 小卷 烫发",
-    google: "tight small curls spiral perm hairstyle",
+    query: "羊毛卷 小羊毛卷 泰迪卷 女生",
     scripts: [
       {
-        en: "I'd like tight, small curls with clear definition, but please keep the volume controlled.",
-        zh: "我想要清晰的小卷，但蓬松度要控制住。",
+        en: "I'd like tight small curls, similar to 羊毛卷, but please keep the overall shape controlled.",
+        zh: "我想要羊毛卷这种小卷，但整体轮廓请控制住。",
       },
       {
-        en: "Please avoid making the fringe too short because the curls will bounce up.",
-        zh: "刘海不要剪太短，因为卷起来会变短。",
+        en: "Please do not cut the fringe too short because the curls will bounce up.",
+        zh: "刘海不要剪太短，因为卷起来会弹上去。",
       },
     ],
   },
   {
-    id: "c-curl-ends",
-    zh: "C 字卷 / 内扣发尾",
-    en: "Soft C-curl ends",
-    category: { en: "Ends only", zh: "发尾弧度类" },
+    id: "c-curl-perm",
+    gender: "women",
+    zh: "C 字卷 / 内扣烫",
+    en: "C-curl ends / inward bend perm",
+    category: { en: "Ends only", zh: "发尾弧度" },
+    aliases: ["C 字卷", "C字卷", "内扣烫"],
     description: {
-      en: "A gentle inward C-shape at the ends, clean and low-maintenance rather than a full-head curl.",
-      zh: "主要是发尾向内的 C 字弧度，干净好打理，不是全头卷。",
+      en: "A clean inward C-shaped bend at the ends, low-key and easy to maintain.",
+      zh: "发尾向内形成 C 字弧度，干净自然、好打理。",
     },
-    query: "C字卷 内扣发尾 锁骨发 烫发",
-    google: "soft C curl ends haircut perm",
+    query: "C字卷 内扣烫 女生 发尾",
     scripts: [
       {
-        en: "I'd like soft C-curl ends, just a gentle inward bend at the bottom.",
-        zh: "我想要发尾 C 字卷，只在底部有轻微内扣弧度。",
+        en: "I'd like soft C-curl ends, just an inward bend at the bottom, not a full-head curl.",
+        zh: "我想要 C 字卷，只在发尾内扣，不要全头卷。",
       },
       {
-        en: "Please keep the top smooth and natural, with the curve mainly at the ends.",
-        zh: "头顶保持顺滑自然，弧度主要在发尾。",
+        en: "Please keep the top smooth and natural.",
+        zh: "头顶请保持顺滑自然。",
       },
     ],
   },
   {
-    id: "outward-flip-perm",
-    zh: "外翻卷 / 翻翘发尾",
-    en: "Soft outward flip at the ends",
-    category: { en: "Flipped ends", zh: "外翻发尾类" },
+    id: "curtain-fringe-perm",
+    gender: "women",
+    zh: "八字刘海烫 / 刘海纹理烫",
+    en: "Curtain fringe perm",
+    category: { en: "Fringe shape", zh: "刘海修饰" },
+    aliases: ["八字刘海烫", "刘海烫", "刘海纹理烫"],
     description: {
-      en: "Light outward bends at the ends for a fresh, layered shape, without turning it into a full curl.",
-      zh: "发尾轻微向外翻，显得轻盈有层次，不是全头卷。",
+      en: "A soft bend in the fringe so it opens naturally and frames the cheekbones.",
+      zh: "让刘海自然向两边打开，修饰颧骨和脸型。",
     },
-    query: "外翻卷 翻翘发尾 锁骨发 烫发",
-    google: "soft outward flip ends hairstyle perm",
+    query: "八字刘海烫 刘海纹理烫 女生",
     scripts: [
       {
-        en: "I'd like a soft outward flip at the ends, with light movement rather than full curls.",
-        zh: "我想要发尾自然外翻，有轻盈动感，不要全头卷。",
+        en: "I'd like a soft curtain fringe perm so the fringe opens naturally and frames my face.",
+        zh: "我想做八字刘海烫，让刘海自然向两边打开修饰脸型。",
       },
       {
-        en: "Please keep it easy to blow-dry and not too high-maintenance.",
-        zh: "希望日常容易吹出来，不要太难打理。",
+        en: "Please keep the bend soft, not too curled or too short.",
+        zh: "弧度要柔和，不要太卷，也不要太短。",
       },
     ],
   },
 ];
 
-let toastTimer;
+const state = {
+  lang: "zh",
+  gender: "men",
+  selectedPermId: "mens-textured-perm",
+};
 
 const els = {
   brandTitle: document.getElementById("brandTitle"),
@@ -255,6 +484,8 @@ const els = {
   toast: document.getElementById("toast"),
 };
 
+let toastTimer;
+
 function T(value) {
   return text(value, state.lang);
 }
@@ -268,38 +499,43 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
-function selectedStyle() {
-  return getStyleById(state.selectedStyleId);
+function visibleLooks() {
+  return permLooks.filter((look) => look.gender === state.gender);
 }
 
-function selectedPerm() {
-  return permLooks.find((look) => look.id === state.selectedPermId) || permLooks[0];
+function defaultLookId(gender) {
+  return genderOptions.find((option) => option.id === gender)?.defaultId || permLooks[0].id;
 }
 
-function selectedItem() {
-  return state.selectedKind === "perm" ? selectedPerm() : normaliseStyle(selectedStyle());
+function selectedLook() {
+  const current = permLooks.find((look) => look.id === state.selectedPermId);
+  if (current?.gender === state.gender) return current;
+  return permLooks.find((look) => look.id === defaultLookId(state.gender)) || visibleLooks()[0] || permLooks[0];
 }
 
-function normaliseStyle(style) {
-  return {
-    id: style.id,
-    zh: style.name.zh,
-    en: style.name.en,
-    category: style.category,
-    description: style.description,
-    query: `${style.name.zh} ${style.name.en} 发型`,
-    google: `${style.name.en} hairstyle reference`,
-    scripts: style.scripts,
-    tags: style.tags,
-    sourceStyle: style,
-  };
+function commonNames(look) {
+  return [
+    ...new Set(
+      [look.zh, ...look.aliases]
+        .flatMap((name) => name.split(/\s*\/\s*/))
+        .map((name) => name.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+function setGender(gender) {
+  state.gender = gender;
+  if (selectedLook().gender !== gender) {
+    state.selectedPermId = defaultLookId(gender);
+  }
 }
 
 function showToast(message) {
   window.clearTimeout(toastTimer);
   els.toast.textContent = message;
   els.toast.classList.add("show");
-  toastTimer = window.setTimeout(() => els.toast.classList.remove("show"), 1600);
+  toastTimer = window.setTimeout(() => els.toast.classList.remove("show"), 1500);
 }
 
 function renderAll() {
@@ -310,7 +546,8 @@ function renderAll() {
 }
 
 function renderChrome() {
-  els.brandTitle.textContent = T({ en: "Perm Name Finder", zh: "澳洲烫发查找器" });
+  document.documentElement.lang = state.lang === "zh" ? "zh-Hans" : "en";
+  els.brandTitle.textContent = T(ui.brand);
   els.languageToggle.textContent = T(ui.language);
   els.nav.innerHTML = pages
     .map((page) => `<a class="nav-link" href="#${page.id}">${escapeHtml(T(page))}</a>`)
@@ -329,17 +566,19 @@ function sectionHeading(title, subtitle, level = 2) {
 
 function renderHome() {
   const flow = [
-    { en: "Pick the curl effect", zh: "先选卷度效果" },
-    { en: "Open similar refs", zh: "找同类型参考图" },
-    { en: "Say it in English", zh: "复制地道英文" },
+    { en: "Choose men or women", zh: "先分男士/女士" },
+    { en: "Open Xiaohongshu refs", zh: "找小红书同款图" },
+    { en: "Copy clear English", zh: "复制英文给理发师" },
   ];
+
   els.home.innerHTML = `
     <div class="home-grid compact-home">
       <div>
         ${sectionHeading(ui.brand, ui.tagline, 1)}
         <div class="home-actions">
-          <a class="button button-primary" href="#styles">${escapeHtml(T(ui.start))}</a>
-          <button class="button" type="button" data-copy-current>${escapeHtml(T(ui.script))}</button>
+          <button class="button button-primary" type="button" data-start-gender="men">${escapeHtml(T(ui.startMen))}</button>
+          <button class="button" type="button" data-start-gender="women">${escapeHtml(T(ui.startWomen))}</button>
+          <button class="button button-quiet" type="button" data-copy-current>${escapeHtml(T(ui.copyCurrent))}</button>
         </div>
       </div>
       <div class="flow-grid step-flow">
@@ -359,124 +598,77 @@ function renderHome() {
 }
 
 function renderStyles() {
+  const look = selectedLook();
+  state.selectedPermId = look.id;
   els.stylesHeader.innerHTML = sectionHeading(ui.stylesTitle, ui.stylesSubtitle);
   renderSelectedPanel();
-  renderPermFinder();
-  renderFilterPanel();
-  renderStyleGrid();
+  renderGenderPanel();
+  renderLookGrid();
 }
 
 function renderSelectedPanel() {
-  const item = selectedItem();
+  const look = selectedLook();
   els.selectedPanel.innerHTML = `
     <article class="selected-card">
-      <div>
+      <div class="selected-copy">
         <div class="style-meta">
           <span class="pill teal">${escapeHtml(T(ui.selected))}</span>
-          <span class="pill">${escapeHtml(T(item.category))}</span>
+          <span class="pill">${escapeHtml(T(look.category))}</span>
         </div>
-        <h3>${escapeHtml(item.zh)} / ${escapeHtml(item.en)}</h3>
-        <p>${escapeHtml(item.description.en)}</p>
-        <p>${escapeHtml(T(ui.xhsHelp))}</p>
+        <h3>${escapeHtml(look.zh)}</h3>
+        <dl class="name-list">
+          <div>
+            <dt>${escapeHtml(T(ui.commonName))}</dt>
+            <dd>${escapeHtml(commonNames(look).join(" / "))}</dd>
+          </div>
+          <div>
+            <dt>${escapeHtml(T(ui.englishName))}</dt>
+            <dd>${escapeHtml(look.en)}</dd>
+          </div>
+        </dl>
+        <p>${escapeHtml(T(look.description))}</p>
+        <p class="note">${escapeHtml(T(ui.namesNote))}</p>
       </div>
-      <div class="button-row selected-actions">
-        <a class="button button-primary" href="${xhsUrl(item)}" target="_blank" rel="noopener">${escapeHtml(T(ui.xhs))}</a>
-        <a class="button" href="${imageSearchUrl(item)}" target="_blank" rel="noopener">${escapeHtml(T(ui.google))}</a>
-        <button class="button button-coral" type="button" data-copy-current>${escapeHtml(T(ui.copy))}</button>
+      <div class="selected-actions">
+        <a class="button button-primary" href="${xhsUrl(look)}" target="_blank" rel="noopener">${escapeHtml(T(ui.xhs))}</a>
+        <button class="button button-coral" type="button" data-copy-current>${escapeHtml(T(ui.copyCurrent))}</button>
       </div>
     </article>
   `;
 }
 
-function renderPermFinder() {
-  const existing = document.getElementById("permFinder");
-  if (existing) existing.remove();
-  const panel = document.createElement("div");
-  panel.id = "permFinder";
-  panel.className = "phrase-section perm-finder";
-  panel.innerHTML = `
-    <h3>${escapeHtml(T(ui.permLooks))}</h3>
-    <div class="perm-grid">
-      ${permLooks
-        .map(
-          (look) => `
-            <article class="perm-card${state.selectedKind === "perm" && state.selectedPermId === look.id ? " selected" : ""}">
-              <div class="style-meta">
-                <span class="pill teal">${escapeHtml(T(look.category))}</span>
-              </div>
-              <button class="style-title-button" type="button" data-select-perm="${look.id}">
-                <span>${escapeHtml(look.zh)}</span>
-                <small>${escapeHtml(look.en)}</small>
-              </button>
-              <p>${escapeHtml(T(look.description))}</p>
-              <div class="style-card-actions minimal-actions">
-                <a class="button button-primary button-small" href="${xhsUrl(look)}" target="_blank" rel="noopener">${escapeHtml(T(ui.xhs))}</a>
-                <button class="button button-small" type="button" data-copy-perm="${look.id}">${escapeHtml(T(ui.copy))}</button>
-              </div>
-            </article>
-          `,
-        )
+function renderGenderPanel() {
+  els.filterPanel.innerHTML = `
+    <div class="gender-switch" role="tablist" aria-label="Perm gender">
+      ${genderOptions
+        .map((option) => {
+          const active = option.id === state.gender ? " active" : "";
+          return `
+            <button class="segment-button${active}" type="button" data-gender="${option.id}" aria-pressed="${option.id === state.gender}">
+              ${escapeHtml(T(option.label))}
+            </button>
+          `;
+        })
         .join("")}
     </div>
-    <h3 style="margin-top: 20px;">${escapeHtml(T(ui.allStyles))}</h3>
   `;
-  els.filterPanel.before(panel);
 }
 
-function renderFilterPanel() {
-  els.filterPanel.innerHTML = tagGroups
-    .map(
-      (group) => `
-        <div class="filter-group">
-          <div class="filter-group-label">${escapeHtml(T(group.label))}</div>
-          <div class="tag-row">
-            ${group.tags
-              .map((tag) => {
-                const active = state.filters.has(tag.id) ? " active" : "";
-                return `<button class="tag-button${active}" type="button" data-filter="${tag.id}">${escapeHtml(T(tag))}</button>`;
-              })
-              .join("")}
-          </div>
-        </div>
-      `,
-    )
-    .join("");
-}
-
-function filteredStyles() {
-  if (!state.filters.size) return hairstyles;
-  return hairstyles.filter((style) => [...state.filters].every((tag) => style.tags.includes(tag)));
-}
-
-function renderStyleGrid() {
-  els.styleGrid.innerHTML = filteredStyles()
-    .map((style) => {
-      const isSelected = style.id === state.selectedStyleId;
+function renderLookGrid() {
+  els.styleGrid.innerHTML = visibleLooks()
+    .map((look) => {
+      const selected = look.id === state.selectedPermId ? " selected" : "";
       return `
-        <article class="style-card${isSelected ? " selected" : ""}">
-          <div class="style-meta">
-            <span class="pill teal">${escapeHtml(T(style.category))}</span>
-            <span class="pill">${escapeHtml(T(style.group))}</span>
-          </div>
-          <button class="style-title-button" type="button" data-select-style="${style.id}">
-            <span>${escapeHtml(T(style.name))}</span>
-            <small>${escapeHtml(style.name.en)}</small>
+        <article class="look-card${selected}">
+          <button class="look-button" type="button" data-select-perm="${look.id}">
+            <span class="look-title">${escapeHtml(look.zh)}</span>
+            <span class="look-english">${escapeHtml(look.en)}</span>
+            <span class="look-desc">${escapeHtml(T(look.description))}</span>
+            <span class="alias-row">
+              ${look.aliases.slice(0, 3).map((alias) => `<span class="pill">${escapeHtml(alias)}</span>`).join("")}
+            </span>
+            <span class="look-use">${escapeHtml(T(ui.use))}</span>
           </button>
-          <p>${escapeHtml(T(style.description))}</p>
-          <div class="style-meta">
-            ${style.tags
-              .slice(0, 4)
-              .map((tag) => `<span class="pill">${escapeHtml(labelForTag(tag, state.lang))}</span>`)
-              .join("")}
-          </div>
-          <div class="style-card-actions minimal-actions">
-            <a class="button button-primary button-small" href="${xhsUrl(normaliseStyle(style))}" target="_blank" rel="noopener" data-search-style="${style.id}">
-              ${escapeHtml(T(ui.xhs))}
-            </a>
-            <button class="button button-small" type="button" data-copy-style="${style.id}">
-              ${escapeHtml(T(ui.copy))}
-            </button>
-          </div>
         </article>
       `;
     })
@@ -484,27 +676,26 @@ function renderStyleGrid() {
 }
 
 function renderPhrases() {
-  const item = selectedItem();
+  const look = selectedLook();
   els.assistant.innerHTML = `
     ${sectionHeading(ui.phraseTitle, ui.phraseSubtitle)}
-    <div class="assistant-grid simplified-grid">
+    <div class="assistant-grid">
       <article class="phrase-card feature-card">
         <div class="style-meta">
-          <span class="pill teal">${escapeHtml(item.zh)}</span>
-          <span class="pill">${escapeHtml(item.en)}</span>
+          <span class="pill teal">${escapeHtml(look.zh)}</span>
+          <span class="pill">${escapeHtml(look.en)}</span>
         </div>
-        <h3>${escapeHtml(item.en)}</h3>
-        <p>${escapeHtml(englishSummary(item))}</p>
+        <h3>${escapeHtml(T(ui.copyCurrent))}</h3>
+        <p class="script-preview">${escapeHtml(englishSummary(look))}</p>
         <div class="button-row">
-          <button class="button button-coral" type="button" data-copy-current>${escapeHtml(T(ui.copy))}</button>
-          <a class="button button-primary" href="${xhsUrl(item)}" target="_blank" rel="noopener">${escapeHtml(T(ui.xhs))}</a>
+          <button class="button button-coral" type="button" data-copy-current>${escapeHtml(T(ui.copyCurrent))}</button>
+          <a class="button button-primary" href="${xhsUrl(look)}" target="_blank" rel="noopener">${escapeHtml(T(ui.xhs))}</a>
         </div>
       </article>
       <div class="phrase-section">
-        <h3>${escapeHtml(T(ui.vocab))}</h3>
+        <h3>${escapeHtml(T(ui.quickWords))}</h3>
         <div class="vocab-grid">
           ${vocabulary
-            .slice(0, 12)
             .map(
               (item) => `
                 <div class="vocab-item">
@@ -517,40 +708,17 @@ function renderPhrases() {
         </div>
       </div>
     </div>
-    <div class="phrase-section" style="margin-top: 18px;">
-      <h3>${escapeHtml(T(ui.phraseGroups))}</h3>
+    <div class="phrase-section spaced-section">
+      <h3>${escapeHtml(T(ui.morePhrases))}</h3>
       <div class="phrase-grid">
-        ${item.scripts.map((phrase) => phraseCard(phrase)).join("")}
-        ${generalPhrases
-          .flatMap((group) => group.phrases.slice(0, 1))
-          .map((phrase) => phraseCard(phrase))
-          .join("")}
+        ${look.scripts.map((phrase) => phraseCard(phrase)).join("")}
+        ${generalPhrases.flatMap((group) => group.phrases).map((phrase) => phraseCard(phrase)).join("")}
       </div>
     </div>
-    <div class="assistant-grid simplified-grid" style="margin-top: 18px;">
-      <div class="phrase-section">
-        <h3>${escapeHtml(T(ui.emergency))}</h3>
-        <div class="phrase-grid compact-phrases">
-          ${emergencyPhrases.slice(0, 4).map((phrase) => phraseCard(phrase)).join("")}
-        </div>
-      </div>
-      <div class="phrase-section">
-        <h3>${escapeHtml(T(ui.terms))}</h3>
-        <div class="phrase-grid compact-phrases">
-          ${shopTerms[0].terms
-            .map(
-              (term) => `
-                <article class="term-card">
-                  <div class="style-meta">
-                    <span class="pill teal">${escapeHtml(term.term)}</span>
-                    <span class="pill">${escapeHtml(term.zh)}</span>
-                  </div>
-                  <p>${escapeHtml(T(term.detail))}</p>
-                </article>
-              `,
-            )
-            .join("")}
-        </div>
+    <div class="phrase-section spaced-section">
+      <h3>${escapeHtml(T(ui.emergency))}</h3>
+      <div class="phrase-grid compact-phrases">
+        ${emergencyPhrases.map((phrase) => phraseCard(phrase)).join("")}
       </div>
     </div>
   `;
@@ -561,49 +729,30 @@ function phraseCard(phrase) {
     <article class="phrase-card">
       <p>${escapeHtml(phrase.en)}</p>
       <p>${escapeHtml(phrase.zh)}</p>
-      <button class="button button-small" type="button" data-copy-text="${encodeURIComponent(phrase.en)}">${escapeHtml(T(ui.copy))}</button>
+      <button class="button button-small" type="button" data-copy-text="${encodeURIComponent(phrase.en)}">${escapeHtml(T(ui.copyCurrent))}</button>
     </article>
   `;
 }
 
-function searchQuery(item) {
-  if (item.query) return item.query;
-  return `${item.zh} ${item.en} 发型`;
+function xhsUrl(look) {
+  return `https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(look.query)}`;
 }
 
-function xhsUrl(item) {
-  return `https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(searchQuery(item))}`;
-}
-
-function imageSearchUrl(item) {
-  const query = item.google || `${item.en} hairstyle reference`;
-  return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(query)}`;
-}
-
-function englishSummary(item) {
-  const scripts = item.scripts.map((script) => script.en).join(" ");
-  return `${item.en}. ${item.description.en} ${scripts}`;
-}
-
-function selectStyle(id, shouldScroll = false) {
-  state.selectedKind = "style";
-  state.selectedStyleId = id;
-  renderSelectedPanel();
-  renderPermFinder();
-  renderStyleGrid();
-  renderPhrases();
-  if (shouldScroll) {
-    document.getElementById("phrases")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    history.replaceState(null, "", "#phrases");
-  }
+function englishSummary(look) {
+  return [
+    `Hi, I found this reference under the Chinese salon name "${look.zh}".`,
+    `In English, I would describe it as: ${look.en}. ${look.description.en}`,
+    ...look.scripts.slice(1).map((script) => script.en),
+    "Please use the reference photos for the exact shape, because the Chinese name may not translate directly.",
+  ].join("\n");
 }
 
 function selectPerm(id, shouldScroll = false) {
-  state.selectedKind = "perm";
+  const look = permLooks.find((item) => item.id === id);
+  if (!look) return;
+  state.gender = look.gender;
   state.selectedPermId = id;
-  renderSelectedPanel();
-  renderPermFinder();
-  renderStyleGrid();
+  renderStyles();
   renderPhrases();
   if (shouldScroll) {
     document.getElementById("phrases")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -641,43 +790,34 @@ document.addEventListener("click", (event) => {
     return;
   }
 
-  const filter = target.dataset.filter;
-  if (filter) {
-    if (state.filters.has(filter)) state.filters.delete(filter);
-    else state.filters.add(filter);
-    renderFilterPanel();
-    renderStyleGrid();
+  const startGender = target.dataset.startGender;
+  if (startGender) {
+    setGender(startGender);
+    state.selectedPermId = defaultLookId(startGender);
+    renderStyles();
+    renderPhrases();
+    document.getElementById("styles")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    history.replaceState(null, "", "#styles");
     return;
   }
 
-  const styleId = target.dataset.selectStyle;
-  if (styleId) {
-    selectStyle(styleId, true);
+  const gender = target.dataset.gender;
+  if (gender) {
+    setGender(gender);
+    state.selectedPermId = defaultLookId(gender);
+    renderStyles();
+    renderPhrases();
     return;
   }
 
   const permId = target.dataset.selectPerm;
   if (permId) {
-    selectPerm(permId, true);
-    return;
-  }
-
-  const copyStyleId = target.dataset.copyStyle;
-  if (copyStyleId) {
-    selectStyle(copyStyleId);
-    copyText(englishSummary(normaliseStyle(getStyleById(copyStyleId))));
-    return;
-  }
-
-  const copyPermId = target.dataset.copyPerm;
-  if (copyPermId) {
-    selectPerm(copyPermId);
-    copyText(englishSummary(selectedPerm()));
+    selectPerm(permId);
     return;
   }
 
   if (target.dataset.copyCurrent !== undefined) {
-    copyText(englishSummary(selectedItem()));
+    copyText(englishSummary(selectedLook()));
     return;
   }
 

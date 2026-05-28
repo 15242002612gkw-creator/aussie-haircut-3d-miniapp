@@ -1,6 +1,6 @@
-# AU Bilingual Haircut Finder
+# Perm Name Finder
 
-Static bilingual hairstyle finder for opening real hairstyle reference searches and copying clear English wording for a barber or hairdresser.
+Static bilingual perm-name finder for Chinese users who know the look but do not know the salon name or how to describe it overseas.
 
 ## Run locally
 
@@ -13,9 +13,9 @@ Open `http://localhost:4173`.
 
 ## Included
 
-- English-first interface with one-click Simplified Chinese toggle.
-- Full bilingual hairstyle library with concise filters.
-- One-tap Xiaohongshu reference search for each hairstyle.
-- Google Images fallback for broader visual references.
-- Copyable English hairstyle descriptions and chair-side phrases.
-- Compact vocabulary and rescue phrases for haircut communication.
+- Chinese-first interface with one-click English toggle.
+- Separate men's and women's perm categories.
+- Xiaohongshu-style Chinese search names for common perm looks.
+- One-tap Xiaohongshu reference search.
+- Copyable English descriptions for foreign barbers and hairdressers.
+- Compact vocabulary and rescue phrases for salon communication.
