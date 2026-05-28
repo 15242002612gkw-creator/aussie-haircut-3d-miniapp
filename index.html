@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AU Bilingual Haircut & 3D Style Communicator</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Home">
+        <span class="brand-mark">AU</span>
+        <span class="brand-copy">
+          <span id="brandTitle">AU Bilingual Haircut</span>
+          <small>3D Style Communicator</small>
+        </span>
+      </a>
+      <nav id="mainNav" class="main-nav" aria-label="Main navigation"></nav>
+      <button id="languageToggle" class="button button-quiet" type="button">中文</button>
+    </header>
+
+    <main>
+      <section id="home" class="page-section">
+        <div id="homeContent" class="wrap"></div>
+      </section>
+
+      <section id="styles" class="page-section muted-band">
+        <div class="wrap">
+          <div id="stylesHeader"></div>
+          <div id="filterPanel" class="filter-panel"></div>
+          <div id="styleGrid" class="style-grid"></div>
+        </div>
+      </section>
+
+      <section id="preview" class="page-section">
+        <div class="wrap">
+          <div id="previewHeader"></div>
+          <div class="studio-layout">
+            <div class="model-shell">
+              <div id="modelViewer" class="model-viewer" aria-label="3D hairstyle preview"></div>
+              <div id="modelOverlay" class="model-overlay"></div>
+            </div>
+            <aside id="controlPanel" class="control-panel" aria-label="Hairstyle controls"></aside>
+          </div>
+        </div>
+      </section>
+
+      <section id="assistant" class="page-section muted-band">
+        <div id="assistantContent" class="wrap"></div>
+      </section>
+
+      <section id="terms" class="page-section">
+        <div id="termsContent" class="wrap"></div>
+      </section>
+
+      <section id="booking" class="page-section muted-band">
+        <div id="bookingContent" class="wrap"></div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
